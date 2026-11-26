@@ -1,0 +1,27 @@
+Options -Indexes
+RewriteEngine On
+RewriteBase /
+
+# Ruta /api/* ka PHP router-u
+RewriteCond %{REQUEST_URI} ^/api(/.*)?$
+RewriteRule ^api(/.*)?$ api/index.php [L,QSA]
+
+# Servira /uploads/ direktno (slike)
+RewriteCond %{REQUEST_URI} ^/uploads/
+RewriteRule ^ - [L]
+
+# Admin SPA fallback
+RewriteCond %{REQUEST_URI} ^/admin(/.*)?$
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^admin(/.*)?$ admin/index.html [L]
+
+# Ako fajl postoji, serviras ga direktno
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [L]
+
+# Ako direktorijum postoji, serviras ga direktno
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Sve ostalo -> React SPA
+RewriteRule ^ index.html [L]

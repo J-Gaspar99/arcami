@@ -1,0 +1,6 @@
+Options -Indexes
+# Zabrani PHP izvrsavanje unutar uploads foldera
+<FilesMatch "\.php$">
+    Order Allow,Deny
+    Deny from all
+</FilesMatch>
