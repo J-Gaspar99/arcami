@@ -128,6 +128,7 @@ elseif ($path === '/admin/upload/cover' && $method === 'POST') {
 }
 elseif (preg_match('#^/upload/([^/]+)/([^/]+)/(pages|frames)$#', $path, $m) && $method === 'POST') {
     $_ROUTE_PARAMS = ['mangaId' => $m[1], 'chapterId' => $m[2], 'type' => $m[3]];
+    // Auth is enforced inside upload-chapter.php via requireAdmin()
     require __DIR__ . '/endpoints/admin/upload-chapter.php';
 }
 else {
