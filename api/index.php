@@ -6,20 +6,40 @@
 
 require_once __DIR__ . '/config.php';
 
-// Parse the request URI to determine the endpoint
-$requestUri = $_SERVER['REQUEST_URI'];
-$basePath = '/api';
+// Parse path from REQUEST_URI (Hostinger-safe)
+$requestUri = $_SERVER['REQUEST_URI'] ?? '/';
+$path = parse_url($requestUri, PHP_URL_PATH) ?: '/';
 
-// Remove query string from URI for routing
-$path = parse_url($requestUri, PHP_URL_PATH);
-
-// Remove the /api prefix
-if (strpos($path, $basePath) === 0) {
-    $path = substr($path, strlen($basePath));
+// Keep only the part after /api
+if (preg_match('#/api(/.*)?$#', $path, $m)) {
+    $path = $m[1] ?? '/';
+} elseif (!empty($_SERVER['PATH_INFO'])) {
+    $path = $_SERVER['PATH_INFO'];
 }
-// Clean up
-$path = '/' . trim($path, '/');
-$method = $_SERVER['REQUEST_METHOD'];
+
+$path = '/' . trim((string)$path, '/');
+if ($path === '//') {
+    $path = '/';
+}
+
+$method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+
+// Method override (some hosts block PUT/DELETE)
+if ($method === 'POST') {
+    $override = null;
+    foreach (getRequestHeaders() as $key => $value) {
+        if (strtolower($key) === 'x-http-method-override') {
+            $override = $value;
+            break;
+        }
+    }
+    if (!$override && !empty($_GET['_method'])) {
+        $override = $_GET['_method'];
+    }
+    if ($override) {
+        $method = strtoupper($override);
+    }
+}
 
 // ==========================================
 // ROUTE MATCHING
@@ -61,7 +81,7 @@ elseif ($path === '/admin/mangas' && $method === 'POST') {
     requireAdmin();
     require __DIR__ . '/endpoints/admin/mangas-create.php';
 }
-elseif (preg_match('#^/admin/mangas/([^/]+)$#', $path, $m) && $method === 'PUT') {
+elseif (preg_match('#^/admin/mangas/([^/]+)$#', $path, $m) && ($method === 'PUT' || $method === 'POST')) {
     requireAdmin();
     $_ROUTE_PARAMS = ['id' => $m[1]];
     require __DIR__ . '/endpoints/admin/mangas-update.php';
@@ -79,7 +99,7 @@ elseif ($path === '/admin/authors' && $method === 'POST') {
     requireAdmin();
     require __DIR__ . '/endpoints/admin/authors-create.php';
 }
-elseif (preg_match('#^/admin/authors/([^/]+)$#', $path, $m) && $method === 'PUT') {
+elseif (preg_match('#^/admin/authors/([^/]+)$#', $path, $m) && ($method === 'PUT' || $method === 'POST')) {
     requireAdmin();
     $_ROUTE_PARAMS = ['id' => $m[1]];
     require __DIR__ . '/endpoints/admin/authors-update.php';
@@ -92,7 +112,7 @@ elseif ($path === '/admin/notifications' && $method === 'POST') {
     requireAdmin();
     require __DIR__ . '/endpoints/admin/notifications-create.php';
 }
-elseif (preg_match('#^/admin/notifications/([^/]+)$#', $path, $m) && $method === 'PUT') {
+elseif (preg_match('#^/admin/notifications/([^/]+)$#', $path, $m) && ($method === 'PUT' || $method === 'POST')) {
     requireAdmin();
     $_ROUTE_PARAMS = ['id' => $m[1]];
     require __DIR__ . '/endpoints/admin/notifications-update.php';

@@ -5,8 +5,8 @@
 
 // CORS Headers - dozvoljava pozive sa bilo kog domena
 header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, X-Admin-Password');
+header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS, PATCH');
+header('Access-Control-Allow-Headers: Content-Type, X-Admin-Password, X-HTTP-Method-Override');
 header('Content-Type: application/json; charset=utf-8');
 
 // Preflight OPTIONS request
@@ -16,9 +16,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 // Database credentials (Hostinger)
-define('DB_HOST', 'srv2062.hstgr.io');
+// PHP on same Hostinger account should use localhost (not remote srv*.hstgr.io)
+define('DB_HOST', 'localhost');
 define('DB_USER', 'u209491212_arcami');
-define('DB_PASS', 'o6~QS:NX'); // TODO: unesi Hostinger DB lozinku
+define('DB_PASS', 'o6~QS:NX');
 define('DB_NAME', 'u209491212_arcami');
 define('DB_PORT', 3306);
 
@@ -78,17 +79,39 @@ function getJsonBody() {
 }
 
 /**
+ * Request headers (works on Apache + CGI/FastCGI Hostinger)
+ */
+function getRequestHeaders() {
+    if (function_exists('getallheaders')) {
+        $headers = getallheaders();
+        if (is_array($headers)) {
+            return $headers;
+        }
+    }
+    $headers = [];
+    foreach ($_SERVER as $key => $value) {
+        if (strpos($key, 'HTTP_') === 0) {
+            $name = str_replace(' ', '-', ucwords(strtolower(str_replace('_', ' ', substr($key, 5)))));
+            $headers[$name] = $value;
+        }
+    }
+    return $headers;
+}
+
+/**
  * Check admin authentication
  */
 function requireAdmin() {
-    $headers = getallheaders();
-    // Case-insensitive header lookup
     $password = null;
-    foreach ($headers as $key => $value) {
+    foreach (getRequestHeaders() as $key => $value) {
         if (strtolower($key) === 'x-admin-password') {
             $password = $value;
             break;
         }
+    }
+    // Fallback for some CGI setups
+    if ($password === null && isset($_SERVER['HTTP_X_ADMIN_PASSWORD'])) {
+        $password = $_SERVER['HTTP_X_ADMIN_PASSWORD'];
     }
     if ($password !== ADMIN_PASSWORD) {
         jsonError('Unauthorized: Admin access required.', 401);

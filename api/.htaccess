@@ -1,29 +1,6 @@
 Options -Indexes
 RewriteEngine On
-RewriteBase /
 
-# ── Protect API folder from direct directory listing ──
-# Route all /api/* requests to PHP router
-RewriteCond %{REQUEST_URI} ^/api(/.*)?$
-RewriteRule ^api(/.*)?$ api/index.php [L,QSA]
-
-# ── Serve /uploads/ files directly (images) ──
-RewriteCond %{REQUEST_URI} ^/uploads/
-RewriteRule ^ - [L]
-
-# ── Serve /admin/* from admin SPA build ──
-RewriteCond %{REQUEST_URI} ^/admin(/.*)?$
+# Inside /api: send everything that is not a real file to the router
 RewriteCond %{REQUEST_FILENAME} !-f
-RewriteRule ^admin(/.*)?$ admin/index.html [L]
-
-# ── Serve main frontend (React SPA) ──
-# If file exists, serve it directly
-RewriteCond %{REQUEST_FILENAME} -f
-RewriteRule ^ - [L]
-
-# If directory exists, serve it directly
-RewriteCond %{REQUEST_FILENAME} -d
-RewriteRule ^ - [L]
-
-# All other routes → React app (SPA routing)
-RewriteRule ^ index.html [L]
+RewriteRule ^ index.php [L,QSA]

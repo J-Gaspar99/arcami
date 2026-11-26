@@ -2,26 +2,36 @@ Options -Indexes
 RewriteEngine On
 RewriteBase /
 
-# Ruta /api/* ka PHP router-u
-RewriteCond %{REQUEST_URI} ^/api(/.*)?$
-RewriteRule ^api(/.*)?$ api/index.php [L,QSA]
+# Allow PUT/DELETE (Hostinger / LiteSpeed)
+<Limit GET POST PUT DELETE OPTIONS PATCH>
+    Allow from all
+</Limit>
 
-# Servira /uploads/ direktno (slike)
-RewriteCond %{REQUEST_URI} ^/uploads/
-RewriteRule ^ - [L]
+# Pass Authorization header when present
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
-# Admin SPA fallback
-RewriteCond %{REQUEST_URI} ^/admin(/.*)?$
+# /api/* -> PHP router (always, even if path looks like a folder)
+RewriteRule ^api(?:/(.*))?$ api/index.php [L,QSA]
+
+# Serve /uploads/ files directly
+RewriteRule ^uploads/ - [L]
+
+# Convenience: /authors -> admin authors page
+RewriteRule ^authors/?$ /admin/authors [R=302,L]
+
+# Admin SPA fallback (keep real files like /admin/assets/*)
+RewriteCond %{REQUEST_URI} ^/admin
 RewriteCond %{REQUEST_FILENAME} !-f
-RewriteRule ^admin(/.*)?$ admin/index.html [L]
+RewriteRule ^admin(?:/(.*))?$ admin/index.html [L]
 
-# Ako fajl postoji, serviras ga direktno
+# Existing files
 RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^ - [L]
 
-# Ako direktorijum postoji, serviras ga direktno
+# Existing directories (except those already handled)
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
-# Sve ostalo -> React SPA
+# Frontend SPA fallback
 RewriteRule ^ index.html [L]
