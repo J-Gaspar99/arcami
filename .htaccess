@@ -2,20 +2,20 @@ Options -Indexes
 RewriteEngine On
 RewriteBase /
 
-# Allow PUT/DELETE (Hostinger / LiteSpeed)
-<Limit GET POST PUT DELETE OPTIONS PATCH>
-    Allow from all
-</Limit>
-
-# Pass Authorization header when present
-RewriteCond %{HTTP:Authorization} .
-RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
-
-# /api/* -> PHP router (always, even if path looks like a folder)
+# /api/* -> PHP router
 RewriteRule ^api(?:/(.*))?$ api/index.php [L,QSA]
 
-# Serve /uploads/ files directly
+# Static uploads (only if file exists)
+RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^uploads/ - [L]
+
+# Static images
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^images/ - [L]
+
+# Static assets
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^assets/ - [L]
 
 # Convenience: /authors -> admin authors page
 RewriteRule ^authors/?$ /admin/authors [R=302,L]
@@ -29,7 +29,7 @@ RewriteRule ^admin(?:/(.*))?$ admin/index.html [L]
 RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^ - [L]
 
-# Existing directories (except those already handled)
+# Existing directories
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 

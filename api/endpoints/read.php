@@ -22,8 +22,8 @@ try {
             continue;
         }
         if (preg_match('/\.(jpg|jpeg|png|gif|webp|avif|bmp)$/i', $file)) {
-            // Encode filename for URL safety, keep path slashes
-            $images[] = '/uploads/' . $mangaId . '/' . $chapterId . '/' . $type . '/' . rawurlencode($file);
+            // Plain path — do not urlencode basename (Hostinger serves literal filenames)
+            $images[] = '/uploads/' . $mangaId . '/' . $chapterId . '/' . $type . '/' . $file;
         }
     }
 

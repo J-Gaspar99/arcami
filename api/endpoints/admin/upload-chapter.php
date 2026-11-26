@@ -17,22 +17,33 @@ try {
 
     $folder = UPLOAD_DIR . '/' . $mangaId . '/' . $chapterId . '/' . $type;
     if (!is_dir($folder) && !mkdir($folder, 0755, true) && !is_dir($folder)) {
-        jsonError('Cannot create upload folder. Set permissions on /uploads to 755 or 775.');
+        jsonError('Cannot create upload folder. Set permissions on /uploads to 755 or 775. Path: ' . $folder);
     }
     if (!is_writable($folder)) {
         jsonError('Upload folder is not writable. Set permissions on /uploads to 755 or 775.');
     }
 
-    // Accept both "images" and "images[]"
+    // Accept images / images[] / any uploaded file field
     $files = null;
     if (!empty($_FILES['images'])) {
         $files = $_FILES['images'];
     } elseif (!empty($_FILES['images[]'])) {
         $files = $_FILES['images[]'];
+    } else {
+        foreach ($_FILES as $field) {
+            if (!empty($field) && isset($field['tmp_name'])) {
+                $files = $field;
+                break;
+            }
+        }
     }
 
     if (!$files) {
-        jsonError('No files uploaded (field name must be images or images[])', 400);
+        jsonError(
+            'No files received by PHP. Check post_max_size / upload_max_filesize. FILES keys: ' .
+            implode(',', array_keys($_FILES)),
+            400
+        );
     }
 
     $uploadedFiles = [];
@@ -40,7 +51,13 @@ try {
 
     $saveOne = function ($tmpName, $originalName, $errorCode) use ($folder, &$uploadedFiles, &$errors) {
         if ($errorCode !== UPLOAD_ERR_OK) {
-            $errors[] = $originalName . ' (upload error ' . $errorCode . ')';
+            $map = [
+                UPLOAD_ERR_INI_SIZE => 'file too large (php.ini)',
+                UPLOAD_ERR_FORM_SIZE => 'file too large (form)',
+                UPLOAD_ERR_PARTIAL => 'partial upload',
+                UPLOAD_ERR_NO_FILE => 'no file',
+            ];
+            $errors[] = $originalName . ' (' . ($map[$errorCode] ?? ('error ' . $errorCode)) . ')';
             return;
         }
         if (!is_uploaded_file($tmpName)) {
@@ -48,13 +65,17 @@ try {
             return;
         }
 
-        $safeName = preg_replace('/[^a-zA-Z0-9._-]/', '', basename($originalName));
-        if ($safeName === '' || $safeName === '.' || $safeName === '..') {
-            $ext = pathinfo($originalName, PATHINFO_EXTENSION);
-            $safeName = 'image_' . round(microtime(true) * 1000) . ($ext ? '.' . preg_replace('/[^a-zA-Z0-9]/', '', $ext) : '.jpg');
+        $ext = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'bmp'], true)) {
+            $errors[] = $originalName . ' (unsupported type)';
+            return;
         }
 
-        // Avoid overwrite collisions
+        $safeName = preg_replace('/[^a-zA-Z0-9._-]/', '', basename($originalName));
+        if ($safeName === '' || $safeName === '.' || $safeName === '..') {
+            $safeName = 'image_' . round(microtime(true) * 1000) . '.' . $ext;
+        }
+
         $dest = $folder . '/' . $safeName;
         if (file_exists($dest)) {
             $safeName = round(microtime(true) * 1000) . '_' . $safeName;
@@ -62,7 +83,7 @@ try {
         }
 
         if (!move_uploaded_file($tmpName, $dest)) {
-            $errors[] = $originalName . ' (failed to save)';
+            $errors[] = $originalName . ' (failed to save to disk)';
             return;
         }
         @chmod($dest, 0644);
@@ -86,6 +107,7 @@ try {
         'mangaId' => $mangaId,
         'chapterId' => $chapterId,
         'type' => $type,
+        'folder' => '/uploads/' . $mangaId . '/' . $chapterId . '/' . $type,
         'files' => $uploadedFiles,
         'errors' => $errors,
     ]);

@@ -1,6 +1,6 @@
 Options -Indexes
-# Zabrani PHP izvrsavanje unutar uploads foldera
-<FilesMatch "\.php$">
-    Order Allow,Deny
-    Deny from all
+
+# Block PHP execution inside uploads (Apache 2.4 / LiteSpeed safe)
+<FilesMatch "\.(?i:php|phtml|php3|php4|php5|phar)$">
+  Require all denied
 </FilesMatch>
