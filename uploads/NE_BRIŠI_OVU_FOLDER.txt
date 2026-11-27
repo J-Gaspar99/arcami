@@ -1,12 +1,14 @@
 VAŽNO — Hostinger deploy
 ========================
-Folder /uploads sadrži cover-e, pages i frames sa produkcije.
+Novi uploadi (covers, pages, frames) idu u folder VAN sajta:
+  /home/.../arcami_data/uploads
 
-PRI REDEPLOY-U:
-- NIKAD ne briši i ne overwrite-uj ceo /uploads folder
-- Uploaduj samo izmene: api/, admin/, assets/, images/, index.html, .htaccess
-- Ako uploaduješ ZIP celog projekta, ISKLJUČI folder uploads iz ZIP-a
-  (inače će se obrisati sve uploadovane stranice sa servera)
+Taj folder NE briše se kada redeploy-uješ public_html.
 
-Lokalni uploads nije isto što i produkcijski — lokalno nema sve
-što je uploadovano kroz admin na Hostingeru.
+Pri redeploy-u i dalje:
+- NIKAD ne briši ceo /uploads ako još imaš stare fajlove unutra
+- Uploaduj samo kod: api/, admin/, assets/, images/, index.html, .htaccess
+- Ne uploaduj lokalni prazan uploads preko produkcijskog
+
+Posle prvog deploy-a ovog update-a, postojeći fajlovi se
+automatski kopiraju u arcami_data/uploads.

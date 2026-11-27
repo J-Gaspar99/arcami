@@ -5,9 +5,10 @@ RewriteBase /
 # /api/* -> PHP router
 RewriteRule ^api(?:/(.*))?$ api/index.php [L,QSA]
 
-# Static uploads (only if file exists)
+# Uploads: prefer real file in public/uploads (legacy), else persistent storage via PHP
 RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^uploads/ - [L]
+RewriteRule ^uploads/(.*)$ api/serve-upload.php?f=$1 [L,QSA]
 
 # Static images
 RewriteCond %{REQUEST_FILENAME} -f

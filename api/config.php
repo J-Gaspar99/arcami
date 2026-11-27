@@ -3,16 +3,19 @@
 // ARCAMI API - Database Configuration
 // ==========================================
 
-// CORS Headers - dozvoljava pozive sa bilo kog domena
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS, PATCH');
-header('Access-Control-Allow-Headers: Content-Type, X-Admin-Password, X-HTTP-Method-Override');
-header('Content-Type: application/json; charset=utf-8');
+// Skip JSON/CORS headers when serving binary uploads
+if (!defined('ARCAMI_SKIP_JSON_HEADERS')) {
+    // CORS Headers - dozvoljava pozive sa bilo kog domena
+    header('Access-Control-Allow-Origin: *');
+    header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS, PATCH');
+    header('Access-Control-Allow-Headers: Content-Type, X-Admin-Password, X-HTTP-Method-Override');
+    header('Content-Type: application/json; charset=utf-8');
 
-// Preflight OPTIONS request
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
-    exit;
+    // Preflight OPTIONS request
+    if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+        http_response_code(200);
+        exit;
+    }
 }
 
 // Database credentials (Hostinger)
@@ -26,9 +29,89 @@ define('DB_PORT', 3306);
 // Admin password
 define('ADMIN_PASSWORD', 'ArcamiAdmin2026');
 
-// Upload directory (relativno od document root-a)
-define('UPLOAD_DIR', __DIR__ . '/../uploads');
+// Legacy uploads inside site folder (gets wiped on full redeploy)
+define('UPLOAD_LEGACY_DIR', __DIR__ . '/../uploads');
 
+/**
+ * Persistent uploads live OUTSIDE public_html / project folder
+ * so redeploying site code does not delete chapter pages/frames.
+ * Hostinger: /home/u.../arcami_data/uploads
+ * Local:     <parent-of-project>/arcami_data/uploads
+ */
+function resolveUploadDir() {
+    $persistent = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'arcami_data' . DIRECTORY_SEPARATOR . 'uploads';
+    $legacy = UPLOAD_LEGACY_DIR;
+
+    if (!is_dir($persistent)) {
+        @mkdir($persistent, 0755, true);
+    }
+    if (is_dir($persistent) && is_writable($persistent)) {
+        return $persistent;
+    }
+
+    // Fallback for hosts that block writing above public_html
+    if (!is_dir($legacy)) {
+        @mkdir($legacy, 0755, true);
+    }
+    return $legacy;
+}
+
+define('UPLOAD_DIR', resolveUploadDir());
+
+/**
+ * Recursively copy directory contents (used to migrate legacy uploads once).
+ */
+function copyUploadTree($src, $dst) {
+    if (!is_dir($src)) {
+        return 0;
+    }
+    if (!is_dir($dst) && !mkdir($dst, 0755, true) && !is_dir($dst)) {
+        return 0;
+    }
+    $copied = 0;
+    $items = scandir($src) ?: [];
+    foreach ($items as $item) {
+        if ($item === '.' || $item === '..') {
+            continue;
+        }
+        $from = $src . DIRECTORY_SEPARATOR . $item;
+        $to = $dst . DIRECTORY_SEPARATOR . $item;
+        if (is_dir($from)) {
+            $copied += copyUploadTree($from, $to);
+        } else {
+            if (!is_file($to)) {
+                if (@copy($from, $to)) {
+                    @chmod($to, 0644);
+                    $copied++;
+                }
+            }
+        }
+    }
+    return $copied;
+}
+
+/**
+ * Safe/repeatable migrate from public uploads/ into persistent storage.
+ */
+function migrateLegacyUploads($force = false) {
+    $legacy = UPLOAD_LEGACY_DIR;
+    $persistent = UPLOAD_DIR;
+    if ($legacy === $persistent || !is_dir($legacy)) {
+        return ['migrated' => 0, 'target' => $persistent, 'skipped' => true];
+    }
+    $marker = $persistent . DIRECTORY_SEPARATOR . '.migrated_from_legacy';
+    if (!$force && is_file($marker)) {
+        return ['migrated' => 0, 'target' => $persistent, 'skipped' => true, 'alreadyDone' => true];
+    }
+    $copied = copyUploadTree($legacy, $persistent);
+    @file_put_contents($marker, date('c') . " copied={$copied}\n");
+    return ['migrated' => $copied, 'target' => $persistent, 'skipped' => false];
+}
+
+// Auto-migrate once when persistent dir is in use
+if (UPLOAD_DIR !== UPLOAD_LEGACY_DIR) {
+    migrateLegacyUploads(false);
+}
 /**
  * Get PDO database connection
  */

@@ -146,6 +146,19 @@ elseif (preg_match('#^/upload/([^/]+)/([^/]+)/(pages|frames)$#', $path, $m) && $
     // Auth is enforced inside upload-chapter.php via requireAdmin()
     require __DIR__ . '/endpoints/admin/upload-chapter.php';
 }
+elseif ($path === '/admin/migrate-uploads' && ($method === 'POST' || $method === 'GET')) {
+    requireAdmin();
+    require __DIR__ . '/endpoints/admin/migrate-uploads.php';
+}
+elseif ($path === '/admin/upload-info' && $method === 'GET') {
+    requireAdmin();
+    jsonResponse([
+        'uploadDir' => UPLOAD_DIR,
+        'legacyDir' => UPLOAD_LEGACY_DIR,
+        'persistent' => UPLOAD_DIR !== UPLOAD_LEGACY_DIR,
+        'writable' => is_writable(UPLOAD_DIR),
+    ]);
+}
 else {
     jsonError('Endpoint not found: ' . $method . ' ' . $path, 404);
 }
