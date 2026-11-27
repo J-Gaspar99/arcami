@@ -21,9 +21,9 @@ if (!defined('ARCAMI_SKIP_JSON_HEADERS')) {
 // Database credentials (Hostinger)
 // PHP on same Hostinger account should use localhost (not remote srv*.hstgr.io)
 define('DB_HOST', 'localhost');
-define('DB_USER', 'u209491212_arcami');
+define('DB_USER', 'u865173565_arcami');
 define('DB_PASS', 'o6~QS:NX');
-define('DB_NAME', 'u209491212_arcami');
+define('DB_NAME', 'u865173565_arcami');
 define('DB_PORT', 3306);
 
 // Admin password
