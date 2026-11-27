@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS chapters (
     chapter_no INT NOT NULL,
     date DATE,
     views INT DEFAULT 0,
+    cover_image_url TEXT NULL,
     FOREIGN KEY (manga_id) REFERENCES mangas(id) ON DELETE CASCADE
 );
 

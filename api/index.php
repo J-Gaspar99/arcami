@@ -126,6 +126,21 @@ elseif ($path === '/admin/upload/cover' && $method === 'POST') {
     requireAdmin();
     require __DIR__ . '/endpoints/admin/upload-cover.php';
 }
+elseif (preg_match('#^/admin/chapter-images/([^/]+)/([^/]+)/(pages|frames)$#', $path, $m) && $method === 'GET') {
+    requireAdmin();
+    $_ROUTE_PARAMS = ['mangaId' => $m[1], 'chapterId' => $m[2], 'type' => $m[3]];
+    require __DIR__ . '/endpoints/admin/chapter-images-list.php';
+}
+elseif (preg_match('#^/admin/chapter-images/([^/]+)/([^/]+)/(pages|frames)/reorder$#', $path, $m) && ($method === 'PUT' || $method === 'POST')) {
+    requireAdmin();
+    $_ROUTE_PARAMS = ['mangaId' => $m[1], 'chapterId' => $m[2], 'type' => $m[3]];
+    require __DIR__ . '/endpoints/admin/chapter-images-reorder.php';
+}
+elseif (preg_match('#^/admin/chapter-images/([^/]+)/([^/]+)/(pages|frames)/delete$#', $path, $m) && ($method === 'DELETE' || $method === 'POST')) {
+    requireAdmin();
+    $_ROUTE_PARAMS = ['mangaId' => $m[1], 'chapterId' => $m[2], 'type' => $m[3]];
+    require __DIR__ . '/endpoints/admin/chapter-images-delete.php';
+}
 elseif (preg_match('#^/upload/([^/]+)/([^/]+)/(pages|frames)$#', $path, $m) && $method === 'POST') {
     $_ROUTE_PARAMS = ['mangaId' => $m[1], 'chapterId' => $m[2], 'type' => $m[3]];
     // Auth is enforced inside upload-chapter.php via requireAdmin()

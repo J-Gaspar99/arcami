@@ -1,7 +1,10 @@
 <?php
 // PUT /api/admin/mangas/:id - Update manga
+require_once __DIR__ . '/../../lib/chapter-images.php';
+
 try {
     $db = getDB();
+    ensureChapterCoverColumn($db);
     $b = getJsonBody();
     $id = $_ROUTE_PARAMS['id'];
 
@@ -46,19 +49,23 @@ try {
         }
     }
 
-    // Update chapters
+    // Update chapters (includes optional cover_image_url)
     if (isset($b['chapters']) && is_array($b['chapters'])) {
         $db->prepare('DELETE FROM chapters WHERE manga_id = ?')->execute([$id]);
+        $stmtCh = $db->prepare(
+            'INSERT INTO chapters (id, manga_id, title, chapter_no, date, views, cover_image_url)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
+        );
         foreach ($b['chapters'] as $c) {
-            $db->prepare('INSERT INTO chapters (id, manga_id, title, chapter_no, date, views) VALUES (?, ?, ?, ?, ?, ?)')
-                ->execute([
-                    $c['id'],
-                    $id,
-                    $c['title'] ?? '',
-                    $c['chapterNo'] ?? 0,
-                    $c['date'] ?? null,
-                    $c['views'] ?? 0
-                ]);
+            $stmtCh->execute([
+                $c['id'],
+                $id,
+                $c['title'] ?? '',
+                $c['chapterNo'] ?? 0,
+                $c['date'] ?? null,
+                $c['views'] ?? 0,
+                $c['coverImageUrl'] ?? null,
+            ]);
         }
     }
 

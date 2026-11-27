@@ -122,7 +122,9 @@ function requireAdmin() {
  * Load full manga data with relations
  */
 function loadMangaFull($mangaRow) {
+    require_once __DIR__ . '/lib/chapter-images.php';
     $db = getDB();
+    ensureChapterCoverColumn($db);
     $id = $mangaRow['id'];
 
     // Authors
@@ -184,7 +186,8 @@ function loadMangaFull($mangaRow) {
                 'title' => $c['title'] ?? '',
                 'chapterNo' => (int)$c['chapter_no'],
                 'date' => $c['date'] ?? '',
-                'views' => (int)($c['views'] ?? 0)
+                'views' => (int)($c['views'] ?? 0),
+                'coverImageUrl' => $c['cover_image_url'] ?? '',
             ];
         }, $chapters),
     ];
