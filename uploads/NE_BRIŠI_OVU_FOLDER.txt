@@ -1,0 +1,12 @@
+VAŽNO — Hostinger deploy
+========================
+Folder /uploads sadrži cover-e, pages i frames sa produkcije.
+
+PRI REDEPLOY-U:
+- NIKAD ne briši i ne overwrite-uj ceo /uploads folder
+- Uploaduj samo izmene: api/, admin/, assets/, images/, index.html, .htaccess
+- Ako uploaduješ ZIP celog projekta, ISKLJUČI folder uploads iz ZIP-a
+  (inače će se obrisati sve uploadovane stranice sa servera)
+
+Lokalni uploads nije isto što i produkcijski — lokalno nema sve
+što je uploadovano kroz admin na Hostingeru.
