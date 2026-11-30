@@ -56,16 +56,25 @@ try {
             'INSERT INTO chapters (id, manga_id, title, chapter_no, date, views, cover_image_url)
              VALUES (?, ?, ?, ?, ?, ?, ?)'
         );
+        $latestDate = null;
         foreach ($b['chapters'] as $c) {
+            $chDate = $c['date'] ?? null;
             $stmtCh->execute([
                 $c['id'],
                 $id,
                 $c['title'] ?? '',
                 $c['chapterNo'] ?? 0,
-                $c['date'] ?? null,
+                $chDate,
                 $c['views'] ?? 0,
                 $c['coverImageUrl'] ?? null,
             ]);
+            if ($chDate && ($latestDate === null || strcmp($chDate, $latestDate) > 0)) {
+                $latestDate = $chDate;
+            }
+        }
+        if ($latestDate !== null) {
+            $db->prepare('UPDATE mangas SET date_of_last_chapter = ? WHERE id = ?')
+                ->execute([$latestDate, $id]);
         }
     }
 
